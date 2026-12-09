@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101114">
-<title>Tesla Radio</title>
+<title> Radio</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -174,7 +174,7 @@ body {
 
   <div class="header">
     <div>
-      <div class="brand">🔴 TESLA RADIO</div>
+      <div class="brand">🔴  RADIO</div>
       <div class="subtitle">INTERNET RADIO PLAYER</div>
     </div>
     <div class="status">● READY</div>
@@ -220,7 +220,7 @@ body {
   <div class="radio-grid" id="singapore"></div>
 
   <div class="footer">
-    TESLA RADIO · OPTIMIZED FOR TESLA BROWSER
+     RADIO · OPTIMIZED FOR  BROWSER
   </div>
 
   <audio id="audio" preload="none"></audio>
@@ -393,7 +393,7 @@ function updateDisplay() {
 
   if (selected) selected.classList.add("active");
 
-  localStorage.setItem("teslaRadioStation", currentIndex);
+  localStorage.setItem("RadioStation", currentIndex);
 }
 
 function selectStation(index) {
@@ -555,7 +555,7 @@ audio.addEventListener("error", () => {
 // =====================================
 
 try {
-  const savedStation = localStorage.getItem("teslaRadioStation");
+  const savedStation = localStorage.getItem("RadioStation");
 
   if (savedStation !== null &&
       Number(savedStation) >= 0 &&

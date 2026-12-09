@@ -3,573 +3,1282 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101114">
-<title> Radio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101012">
+<title>YSS RADIO</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18"></script>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    --red: #e82127;
+    --bg: #101012;
+    --panel: #202024;
+    --muted: #99999f;
+}
 
 body {
-  margin: 0;
-  padding: 20px;
-  background: #101114;
-  color: white;
-  font-family: Arial, sans-serif;
+    margin: 0;
+    background: var(--bg);
+    color: #fff;
+    font-family: Arial, "Microsoft YaHei", sans-serif;
+    user-select: none;
 }
 
-.container {
-  max-width: 850px;
-  margin: auto;
+.app {
+    max-width: 1400px;
+    margin: auto;
+    padding: 24px;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 10px 0 25px;
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #303034;
 }
 
 .brand {
-  font-size: 25px;
-  font-weight: 900;
-  letter-spacing: 3px;
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: 3px;
 }
 
-.subtitle {
-  font-size: 11px;
-  color: #999;
-  letter-spacing: 2px;
-  margin-top: 5px;
+.brand span {
+    color: var(--red);
 }
 
-.status {
-  color: #55d68b;
-  font-size: 13px;
+.live-label {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.player {
+    padding: 24px 0;
 }
 
 .now-playing {
-  background: #202126;
-  border-radius: 22px;
-  padding: 35px 20px;
-  text-align: center;
-  margin-bottom: 30px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
 }
 
-.station-logo {
-  font-size: 55px;
-  font-weight: 900;
-  margin: 15px 0;
-  overflow-wrap: anywhere;
+.artwork {
+    width: 150px;
+    height: 150px;
+    flex-shrink: 0;
+    border-radius: 24px;
+    background: #242427;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--red);
+    text-align: center;
+    overflow: hidden;
 }
 
-.station-description {
-  color: #aaa;
-  margin-bottom: 25px;
+.artwork img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
-.play-btn {
-  width: 100%;
-  max-width: 420px;
-  background: #e82127;
-  border: none;
-  border-radius: 14px;
-  color: white;
-  font-size: 24px;
-  font-weight: bold;
-  padding: 22px;
-  cursor: pointer;
+.eyebrow {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 3px;
 }
 
-.play-btn:active { opacity: .75; }
+.station-name {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 800;
+    margin: 10px 0;
+}
+
+.country {
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.status {
+    margin-top: 12px;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--muted);
+    letter-spacing: 1px;
+}
+
+.status.live {
+    color: #55d68b;
+}
 
 .controls {
-  display: flex;
-  justify-content: center;
-  gap: 15px;
-  margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    margin: 24px 0;
+}
+
+button {
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-family: inherit;
+    touch-action: manipulation;
+}
+
+button:active {
+    transform: scale(.96);
 }
 
 .control-btn {
-  background: #34353b;
-  border: none;
-  color: white;
-  border-radius: 12px;
-  padding: 15px 25px;
-  font-size: 19px;
-  cursor: pointer;
+    background: transparent;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
 }
 
-#statusText {
-  margin-top: 20px;
-  color: #aaa;
-  font-size: 14px;
+.play-btn {
+    background: var(--red);
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 24px #e8212733;
+}
+
+svg {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
+}
+
+.play-btn svg {
+    width: 36px;
+    height: 36px;
 }
 
 .volume {
-  margin: 25px auto 0;
-  max-width: 420px;
-  color: #aaa;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
 }
 
 .volume input {
-  width: 100%;
-  accent-color: #e82127;
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--red);
+    cursor: pointer;
+    height: 28px;
+}
+
+.volume-value {
+    min-width: 42px;
+    text-align: right;
+    font-size: 14px;
 }
 
 .section-title {
-  font-size: 17px;
-  font-weight: bold;
-  margin: 25px 0 12px;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-weight: bold;
+    margin: 18px 0 12px;
 }
 
-.radio-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+.station-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
 }
 
-.radio-card {
-  background: #202126;
-  border: 2px solid transparent;
-  border-radius: 14px;
-  padding: 20px 15px;
-  cursor: pointer;
-  text-align: left;
-  color: white;
-  min-height: 95px;
+.station-grid.malaysia {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.radio-card.active {
-  border-color: #e82127;
-  background: #292126;
+.station {
+    position: relative;
+    background: var(--panel);
+    border: 2px solid #303034;
+    border-radius: 18px;
+    min-height: 128px;
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    overflow: hidden;
+    transition: background .15s, border-color .15s;
 }
 
-.radio-name {
-  font-size: 19px;
-  font-weight: bold;
+.station.active {
+    background: #32191b;
+    border-color: var(--red);
 }
 
-.radio-frequency {
-  font-size: 12px;
-  color: #999;
-  margin-top: 7px;
+.logo-box {
+    width: 100%;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 23px;
+    font-weight: 900;
+    text-align: center;
 }
 
-.footer {
-  text-align: center;
-  color: #666;
-  font-size: 11px;
-  margin: 30px 0 15px;
+.logo-box img {
+    display: block;
+    max-width: 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
-@media (min-width: 700px) {
-  .radio-grid { grid-template-columns: repeat(3, 1fr); }
+.station-title {
+    color: #fff;
+    font-size: clamp(13px, 1.5vw, 18px);
+    font-weight: 800;
+    text-align: center;
+}
+
+.station.active .station-title {
+    color: #ff454b;
+}
+
+.station-indicator {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+}
+
+.equalizer {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
+}
+
+.equalizer i {
+    display: block;
+    width: 3px;
+    height: 15px;
+    background: var(--red);
+    border-radius: 3px;
+    animation: bounce .7s infinite alternate;
+}
+
+.equalizer i:nth-child(2) {
+    animation-delay: .2s;
+}
+
+.equalizer i:nth-child(3) {
+    animation-delay: .4s;
+}
+
+@keyframes bounce {
+    from { transform: scaleY(.25); }
+    to { transform: scaleY(1); }
+}
+
+footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #303034;
+    text-align: center;
+    color: #666;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+/* 横屏车机布局 */
+
+@media (min-width: 900px) {
+    .main-layout {
+        display: grid;
+        grid-template-columns: .8fr 1.2fr;
+        gap: 40px;
+        align-items: center;
+        padding: 15px 0;
+    }
+
+    .now-playing {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .artwork {
+        width: 190px;
+        height: 190px;
+        font-size: 42px;
+    }
+
+    .station {
+        min-height: 140px;
+    }
+
+    .logo-box {
+        height: 75px;
+    }
+}
+
+/* 手机布局 */
+
+@media (max-width: 600px) {
+    .app {
+        padding: 16px;
+    }
+
+    .brand {
+        font-size: 25px;
+    }
+
+    .live-label {
+        font-size: 10px;
+    }
+
+    .artwork {
+        width: 110px;
+        height: 110px;
+        font-size: 24px;
+        padding: 12px;
+    }
+
+    .now-playing {
+        gap: 16px;
+    }
+
+    .station-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .station {
+        min-height: 110px;
+    }
+
+    .logo-box {
+        height: 55px;
+    }
+
+    .controls {
+        gap: 24px;
+    }
+}
+
+/* 较矮的横屏 */
+
+@media (min-width: 900px) and (max-height: 650px) {
+    .app {
+        padding: 14px 24px;
+    }
+
+    .artwork {
+        width: 130px;
+        height: 130px;
+    }
+
+    .station {
+        min-height: 105px;
+    }
+
+    .logo-box {
+        height: 50px;
+    }
+
+    .controls {
+        margin: 12px 0;
+    }
+
+    .section-title {
+        margin: 10px 0 8px;
+    }
+
+    footer {
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .equalizer i {
+        animation: none;
+    }
 }
 </style>
 </head>
 
 <body>
-<div class="container">
 
-  <div class="header">
-    <div>
-      <div class="brand">🔴  RADIO</div>
-      <div class="subtitle">INTERNET RADIO PLAYER</div>
+<div class="app">
+
+    <header>
+        <div class="brand">YSS <span>RADIO</span></div>
+        <div class="live-label">● LIVE RADIO</div>
+    </header>
+
+    <div class="main-layout">
+
+        <section class="player">
+
+            <div class="now-playing">
+
+                <div class="artwork" id="artwork">988</div>
+
+                <div>
+                    <div class="eyebrow">SELECTED STATION</div>
+                    <div class="station-name" id="stationName">988</div>
+                    <div class="country" id="country">🇲🇾 Malaysia</div>
+                    <div class="status" id="status" aria-live="polite">● READY</div>
+                </div>
+
+            </div>
+
+            <div class="controls">
+
+                <button class="control-btn"
+                        onclick="previousStation()"
+                        aria-label="Previous station">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M5 4h3v16H5zM20 4v16L9 12z"/>
+                    </svg>
+                </button>
+
+                <button class="play-btn"
+                        id="playButton"
+                        onclick="togglePlay()"
+                        aria-label="Play">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M8 4v16l13-8z"/>
+                    </svg>
+                </button>
+
+                <button class="control-btn"
+                        onclick="nextStation()"
+                        aria-label="Next station">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M16 4h3v16h-3zM4 4v16l11-8z"/>
+                    </svg>
+                </button>
+
+            </div>
+
+            <div class="volume">
+
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 9v6h4l5 4V5L7 9z"/>
+                </svg>
+
+                <input type="range"
+                       id="volumeSlider"
+                       min="0"
+                       max="100"
+                       value="70"
+                       aria-label="Volume">
+
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 9v6h4l5 4V5L7 9zM15 8a6 6 0 010 8v-2a4 4 0 000-4zM17 3a10 10 0 010 18v-2a8 8 0 000-14z"/>
+                </svg>
+
+                <span class="volume-value" id="volumeValue">70%</span>
+
+            </div>
+
+        </section>
+
+        <section class="stations">
+
+            <div class="section-title">🇲🇾 MALAYSIA</div>
+            <div class="station-grid malaysia" id="malaysiaStations"></div>
+
+            <div class="section-title">🇸🇬 SINGAPORE</div>
+            <div class="station-grid" id="singaporeStations"></div>
+
+        </section>
+
     </div>
-    <div class="status">● READY</div>
-  </div>
 
-  <div class="now-playing">
-
-    <div style="color:#aaa;font-size:12px;letter-spacing:3px">
-      NOW PLAYING
-    </div>
-
-    <div class="station-logo" id="currentLogo">988</div>
-
-    <div class="station-description" id="currentDescription">
-      Malaysia Chinese Radio
-    </div>
-
-    <button class="play-btn" id="playButton"
-      onclick="togglePlay()">
-      ▶ PLAY RADIO
-    </button>
-
-    <div class="controls">
-      <button class="control-btn" onclick="previousStation()">⏮</button>
-      <button class="control-btn" onclick="pauseRadio()">Ⅱ</button>
-      <button class="control-btn" onclick="nextStation()">⏭</button>
-    </div>
-
-    <div id="statusText">READY TO PLAY</div>
-
-    <div class="volume">
-      <div>🔊 VOLUME</div>
-      <input type="range" min="0" max="100" value="80"
-        onchange="setVolume(this.value)">
-    </div>
-
-  </div>
-
-  <div class="section-title">🇲🇾 MALAYSIA</div>
-  <div class="radio-grid" id="malaysia"></div>
-
-  <div class="section-title">🇸🇬 SINGAPORE</div>
-  <div class="radio-grid" id="singapore"></div>
-
-  <div class="footer">
-     RADIO · OPTIMIZED FOR  BROWSER
-  </div>
-
-  <audio id="audio" preload="none"></audio>
+    <footer>YSS RADIO © 2026</footer>
 
 </div>
 
-<!-- HLS SUPPORT FOR MY FM -->
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18"></script>
+<audio id="radio" preload="none" playsinline></audio>
 
 <script>
 
-// =====================================
-// RADIO STATIONS
-// =====================================
+/* =========================================
+   RADIO STATIONS
+========================================= */
 
 const stations = [
-
-  // MALAYSIA
-  {
-    name: "988",
-    frequency: "Malaysia",
-    country: "malaysia",
-    description: "Malaysia Chinese Radio",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC_SC",
-    type: "aac"
-  },
-
-  {
-    name: "MY FM",
-    frequency: "Malaysia",
-    country: "malaysia",
-    description: "Astro Chinese Hits",
-    url: "https://stream.rcs.revma.com/hc3unrtbv4uvv.m3u8",
-    type: "hls"
-  },
-
-  // SINGAPORE
-  {
-    name: "YES 933",
-    frequency: "93.3 FM",
-    country: "singapore",
-    description: "Singapore Chinese Hits",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC",
-    type: "aac"
-  },
-
-  {
-    name: "LOVE 972",
-    frequency: "97.2 FM",
-    country: "singapore",
-    description: "Singapore Chinese Radio",
-    url: "https://22393.live.streamtheworld.com/LOVE972FM_PREM.aac",
-    type: "aac"
-  },
-
-  {
-    name: "CAPITAL 958",
-    frequency: "95.8 FM",
-    country: "singapore",
-    description: "Singapore Chinese News",
-    url: "https://22403.live.streamtheworld.com/CAPITAL958FM_PREM.aac",
-    type: "aac"
-  },
-
-  {
-    name: "UFM 100.3",
-    frequency: "100.3 FM",
-    country: "singapore",
-    description: "Singapore Chinese Music",
-    url: "https://22243.live.streamtheworld.com/UFM_1003AAC.aac",
-    type: "aac"
-  },
-
-  {
-    name: "96.3 好 FM",
-    frequency: "96.3 FM",
-    country: "singapore",
-    description: "Singapore Classic Chinese",
-    url: "https://22243.live.streamtheworld.com/HAO_963AAC.aac",
-    type: "aac"
-  },
-
-  {
-    name: "88.3JIA",
-    frequency: "ONLINE",
-    country: "singapore",
-    description: "Singapore Chinese Radio",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIA.mp3",
-    type: "mp3"
-  }
-
+    {
+        name: "988",
+        country: "Malaysia",
+        flag: "🇲🇾",
+        logos: [
+            "logos/988.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/988_FM_Logo.png"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC_SC",
+                type: "audio"
+            }
+        ]
+    },
+    {
+        name: "MY FM",
+        country: "Malaysia",
+        flag: "🇲🇾",
+        logos: [
+            "logos/myfm.png"
+        ],
+        sources: [
+            {
+                url: "https://stream.rcs.revma.com/hc3unrtbv4uvv.m3u8",
+                type: "hls"
+            }
+        ]
+    },
+    {
+        name: "YES 933",
+        country: "Singapore",
+        flag: "🇸🇬",
+        logos: [
+            "logos/yes933.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Yes_933.svg"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC",
+                type: "audio"
+            }
+        ]
+    },
+    {
+        name: "LOVE 972",
+        country: "Singapore",
+        flag: "🇸🇬",
+        logos: [
+            "logos/love972.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Love_972.svg"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOVE972FMAAC",
+                type: "audio"
+            },
+            {
+                url: "https://22393.live.streamtheworld.com/LOVE972FM_PREM.aac",
+                type: "audio"
+            }
+        ]
+    },
+    {
+        name: "CAPITAL 958",
+        country: "Singapore",
+        flag: "🇸🇬",
+        logos: [
+            "logos/capital958.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Capital_95.8FM.svg"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CAPITAL958FMAAC",
+                type: "audio"
+            },
+            {
+                url: "https://22403.live.streamtheworld.com/CAPITAL958FM_PREM.aac",
+                type: "audio"
+            }
+        ]
+    },
+    {
+        name: "UFM 100.3",
+        country: "Singapore",
+        flag: "🇸🇬",
+        logos: [
+            "logos/ufm1003.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/UFM_LOGO.png"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003AAC",
+                type: "audio"
+            },
+            {
+                url: "https://22243.live.streamtheworld.com/UFM_1003AAC.aac",
+                type: "audio"
+            }
+        ]
+    },
+    {
+        name: "96.3 好 FM",
+        country: "Singapore",
+        flag: "🇸🇬",
+        logos: [
+            "logos/hao963.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Logo-963fm.png"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/HAO_963AAC",
+                type: "audio"
+            },
+            {
+                url: "https://22243.live.streamtheworld.com/HAO_963AAC.aac",
+                type: "audio"
+            }
+        ]
+    },
+    {
+        name: "88.3JIA",
+        country: "Singapore",
+        flag: "🇸🇬",
+        logos: [
+            "logos/jia883.png",
+            "https://commons.wikimedia.org/wiki/Special:FilePath/800x800_883JIA_logo-01.jpg"
+        ],
+        sources: [
+            {
+                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIA.mp3",
+                type: "audio"
+            }
+        ]
+    }
 ];
 
-// =====================================
-// PLAYER
-// =====================================
+/* =========================================
+   PLAYER SETTINGS
+========================================= */
 
-const audio = document.getElementById("audio");
+const audio = document.getElementById("radio");
+const playButton = document.getElementById("playButton");
+const volumeSlider = document.getElementById("volumeSlider");
 
-let currentIndex = 0;
-let radioHls = null;
-
-audio.volume = 0.8;
-
-function setStatus(message) {
-  document.getElementById("statusText").textContent = message;
+function readStorage(key, fallback) {
+    try {
+        return localStorage.getItem(key) ?? fallback;
+    } catch {
+        return fallback;
+    }
 }
 
-function destroyHls() {
-  if (radioHls) {
-    radioHls.destroy();
-    radioHls = null;
-  }
+function saveStorage(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch {}
+}
+
+let currentStation = Number(readStorage("yss_station", 0));
+
+if (!Number.isInteger(currentStation) ||
+    currentStation < 0 ||
+    currentStation >= stations.length) {
+    currentStation = 0;
+}
+
+let volume = Number(readStorage("yss_volume", 70));
+
+if (!Number.isFinite(volume)) {
+    volume = 70;
+}
+
+volume = Math.max(0, Math.min(100, volume));
+
+let playing = false;
+let wantsPlayback = false;
+let hls = null;
+let retryTimer = null;
+let loadingTimer = null;
+let retryCount = 0;
+let sourceIndex = 0;
+let session = 0;
+
+const MAX_RETRIES = 3;
+const logoCache = new Map();
+const stationButtons = [];
+
+const PLAY_ICON = `
+<svg viewBox="0 0 24 24">
+    <path d="M8 4v16l13-8z"/>
+</svg>`;
+
+const PAUSE_ICON = `
+<svg viewBox="0 0 24 24">
+    <path d="M6 4h4v16H6zM14 4h4v16h-4z"/>
+</svg>`;
+
+const EQUALIZER = `
+<span class="equalizer">
+    <i></i><i></i><i></i>
+</span>`;
+
+/* =========================================
+   LOGO LOADER
+========================================= */
+
+function loadLogo(container, station) {
+
+    const token = Symbol();
+    container.logoToken = token;
+
+    container.textContent = station.name;
+
+    function displayImage(url) {
+
+        if (container.logoToken !== token) return;
+
+        const img = document.createElement("img");
+
+        img.alt = station.name;
+        img.draggable = false;
+
+        img.onload = () => {
+            if (container.logoToken !== token) return;
+            container.replaceChildren(img);
+        };
+
+        img.onerror = () => {
+            if (container.logoToken !== token) return;
+            container.textContent = station.name;
+        };
+
+        img.src = url;
+    }
+
+    if (logoCache.has(station.name)) {
+        const cached = logoCache.get(station.name);
+
+        if (cached) {
+            displayImage(cached);
+        }
+
+        return;
+    }
+
+    let index = 0;
+
+    function tryNextLogo() {
+
+        if (container.logoToken !== token) return;
+
+        if (index >= station.logos.length) {
+            logoCache.set(station.name, null);
+            container.textContent = station.name;
+            return;
+        }
+
+        const url = station.logos[index++];
+        const testImage = new Image();
+
+        testImage.onload = () => {
+            logoCache.set(station.name, url);
+            displayImage(url);
+        };
+
+        testImage.onerror = tryNextLogo;
+        testImage.src = url;
+    }
+
+    tryNextLogo();
+}
+
+/* =========================================
+   USER INTERFACE
+========================================= */
+
+function setStatus(text, live = false) {
+
+    const status = document.getElementById("status");
+
+    status.textContent = "● " + text;
+    status.classList.toggle("live", live);
 }
 
 function renderStations() {
 
-  const malaysia = document.getElementById("malaysia");
-  const singapore = document.getElementById("singapore");
+    const malaysia = document.getElementById("malaysiaStations");
+    const singapore = document.getElementById("singaporeStations");
 
-  malaysia.innerHTML = "";
-  singapore.innerHTML = "";
+    malaysia.innerHTML = "";
+    singapore.innerHTML = "";
 
-  stations.forEach((station, index) => {
+    stations.forEach((station, index) => {
 
-    const card = document.createElement("button");
+        const button = document.createElement("button");
 
-    card.className = "radio-card";
-    card.id = "station-" + index;
+        button.className = "station";
+        button.setAttribute("aria-label", station.name);
 
-    const name = document.createElement("div");
-    name.className = "radio-name";
-    name.textContent = station.name;
+        const logo = document.createElement("div");
+        logo.className = "logo-box";
 
-    const frequency = document.createElement("div");
-    frequency.className = "radio-frequency";
-    frequency.textContent = station.frequency;
+        const title = document.createElement("div");
+        title.className = "station-title";
+        title.textContent = station.name;
 
-    card.append(name, frequency);
-    card.onclick = () => selectStation(index);
+        const indicator = document.createElement("div");
+        indicator.className = "station-indicator";
 
-    if (station.country === "malaysia") {
-      malaysia.appendChild(card);
-    } else {
-      singapore.appendChild(card);
-    }
+        button.appendChild(logo);
+        button.appendChild(title);
+        button.appendChild(indicator);
 
-  });
+        button.onclick = () => selectStation(index);
 
-  updateDisplay();
+        loadLogo(logo, station);
+
+        stationButtons[index] = button;
+
+        if (station.country === "Malaysia") {
+            malaysia.appendChild(button);
+        } else {
+            singapore.appendChild(button);
+        }
+    });
 }
+
+let lastArtworkStation = -1;
 
 function updateDisplay() {
 
-  const station = stations[currentIndex];
+    const station = stations[currentStation];
 
-  document.getElementById("currentLogo").textContent =
-    station.name;
+    document.getElementById("stationName").textContent =
+        station.name;
 
-  document.getElementById("currentDescription").textContent =
-    station.description;
+    document.getElementById("country").textContent =
+        station.flag + " " + station.country;
 
-  document.querySelectorAll(".radio-card").forEach(card => {
-    card.classList.remove("active");
-  });
+    document.querySelector(".eyebrow").textContent =
+        playing ? "NOW PLAYING" : "SELECTED STATION";
 
-  const selected = document.getElementById(
-    "station-" + currentIndex
-  );
+    if (lastArtworkStation !== currentStation) {
 
-  if (selected) selected.classList.add("active");
+        loadLogo(
+            document.getElementById("artwork"),
+            station
+        );
 
-  localStorage.setItem("RadioStation", currentIndex);
+        lastArtworkStation = currentStation;
+    }
+
+    playButton.innerHTML =
+        wantsPlayback ? PAUSE_ICON : PLAY_ICON;
+
+    playButton.setAttribute(
+        "aria-label",
+        wantsPlayback ? "Pause" : "Play"
+    );
+
+    stationButtons.forEach((button, index) => {
+
+        const active = index === currentStation;
+
+        button.classList.toggle("active", active);
+
+        button.setAttribute(
+            "aria-pressed",
+            active ? "true" : "false"
+        );
+
+        button.querySelector(".station-indicator").innerHTML =
+            active && playing ? EQUALIZER : "";
+    });
+
+    if ("mediaSession" in navigator) {
+
+        try {
+            navigator.mediaSession.metadata =
+                new MediaMetadata({
+                    title: station.name,
+                    artist: station.country,
+                    album: "YSS RADIO"
+                });
+
+            navigator.mediaSession.playbackState =
+                playing ? "playing" : "paused";
+        } catch {}
+    }
 }
 
-function selectStation(index) {
+/* =========================================
+   AUDIO ENGINE
+========================================= */
 
-  currentIndex = index;
+function clearTimers() {
 
-  updateDisplay();
+    clearTimeout(retryTimer);
+    clearTimeout(loadingTimer);
 
-  playRadio();
+    retryTimer = null;
+    loadingTimer = null;
 }
 
-// =====================================
-// PLAY RADIO - AAC / MP3 / HLS
-// =====================================
+function stopAudio() {
 
-async function playRadio() {
+    session++;
+    clearTimers();
 
-  const station = stations[currentIndex];
+    audio.onerror = null;
+    audio.onplaying = null;
+    audio.onwaiting = null;
+    audio.onstalled = null;
+    audio.onended = null;
 
-  audio.pause();
-  destroyHls();
+    if (hls) {
+        hls.destroy();
+        hls = null;
+    }
 
-  audio.removeAttribute("src");
-  audio.load();
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
 
-  document.getElementById("playButton").textContent =
-    "CONNECTING...";
+    playing = false;
+}
 
-  setStatus("CONNECTING TO " + station.name + "...");
+function playRadio() {
 
-  if (station.type === "hls") {
+    stopAudio();
 
-    if (audio.canPlayType("application/vnd.apple.mpegurl")) {
+    wantsPlayback = true;
 
-      audio.src = station.url;
-      startAudio();
+    if (navigator.onLine === false) {
+        setStatus("WAITING FOR NETWORK...");
+        updateDisplay();
+        return;
+    }
 
-    } else if (window.Hls && Hls.isSupported()) {
+    const currentSession = session;
+    const source = stations[currentStation].sources[sourceIndex];
 
-      radioHls = new Hls({
-        enableWorker: false
-      });
+    setStatus("CONNECTING...");
+    updateDisplay();
 
-      radioHls.loadSource(station.url);
-      radioHls.attachMedia(audio);
+    audio.volume = volume / 100;
 
-      radioHls.on(Hls.Events.MANIFEST_PARSED, () => {
-        startAudio();
-      });
+    function isCurrent() {
+        return currentSession === session && wantsPlayback;
+    }
 
-      radioHls.on(Hls.Events.ERROR, (event, data) => {
-        if (data.fatal) {
-          setStatus("HLS ERROR - CHECK STREAM");
-          document.getElementById("playButton").textContent =
-            "▶ TRY AGAIN";
+    function fail() {
+        if (!isCurrent()) return;
+        handleFailure();
+    }
+
+    function startAudio() {
+
+        if (!isCurrent()) return;
+
+        audio.play().catch(error => {
+
+            if (!isCurrent()) return;
+
+            if (error.name === "NotAllowedError") {
+
+                pauseRadio();
+                setStatus("TAP TO PLAY");
+
+            } else if (error.name !== "AbortError") {
+
+                fail();
+            }
+        });
+    }
+
+    audio.onplaying = () => {
+
+        if (!isCurrent()) return;
+
+        clearTimers();
+
+        playing = true;
+        retryCount = 0;
+
+        setStatus("LIVE", true);
+        updateDisplay();
+    };
+
+    audio.onerror = fail;
+    audio.onended = fail;
+
+    function buffering() {
+
+        if (!isCurrent()) return;
+
+        playing = false;
+
+        setStatus("BUFFERING...");
+        updateDisplay();
+
+        if (!loadingTimer) {
+            loadingTimer = setTimeout(fail, 15000);
         }
-      });
+    }
+
+    audio.onwaiting = buffering;
+    audio.onstalled = buffering;
+
+    loadingTimer = setTimeout(fail, 15000);
+
+    if (source.type === "hls") {
+
+        if (audio.canPlayType("application/vnd.apple.mpegurl")) {
+
+            audio.src = source.url;
+            startAudio();
+
+        } else if (window.Hls && Hls.isSupported()) {
+
+            hls = new Hls({
+                enableWorker: true,
+                maxBufferLength: 20,
+                liveSyncDurationCount: 3,
+                startLevel: -1
+            });
+
+            const instance = hls;
+
+            instance.on(Hls.Events.MEDIA_ATTACHED, () => {
+
+                if (isCurrent()) {
+                    instance.loadSource(source.url);
+                }
+            });
+
+            instance.on(
+                Hls.Events.MANIFEST_PARSED,
+                startAudio
+            );
+
+            instance.on(Hls.Events.ERROR, (event, data) => {
+
+                if (data.fatal) {
+                    fail();
+                }
+            });
+
+            instance.attachMedia(audio);
+
+        } else {
+
+            fail();
+        }
 
     } else {
 
-      setStatus("HLS NOT SUPPORTED BY THIS BROWSER");
-      return;
-
+        audio.src = source.url;
+        startAudio();
     }
-
-  } else {
-
-    audio.src = station.url;
-    startAudio();
-
-  }
 }
 
-async function startAudio() {
+/* =========================================
+   AUTOMATIC RECONNECTION
+========================================= */
 
-  try {
+function handleFailure() {
 
-    await audio.play();
+    if (!wantsPlayback) return;
 
-    setStatus("● PLAYING LIVE");
-    document.getElementById("playButton").textContent =
-      "▶ PLAYING";
+    stopAudio();
 
-  } catch(error) {
+    if (navigator.onLine === false) {
 
-    setStatus("PLAY FAILED - PRESS PLAY AGAIN");
+        setStatus("WAITING FOR NETWORK...");
+        updateDisplay();
+        return;
+    }
 
-    document.getElementById("playButton").textContent =
-      "▶ PLAY RADIO";
+    const sources = stations[currentStation].sources;
 
-  }
+    if (sourceIndex + 1 < sources.length) {
+
+        sourceIndex++;
+
+        setStatus("SWITCHING SOURCE...");
+        updateDisplay();
+
+        retryTimer = setTimeout(playRadio, 500);
+
+        return;
+    }
+
+    sourceIndex = 0;
+
+    if (retryCount < MAX_RETRIES) {
+
+        retryCount++;
+
+        setStatus("RECONNECTING...");
+        updateDisplay();
+
+        retryTimer = setTimeout(
+            playRadio,
+            2000 * retryCount
+        );
+
+    } else {
+
+        wantsPlayback = false;
+
+        setStatus("UNAVAILABLE · TAP TO RETRY");
+        updateDisplay();
+    }
+}
+
+/* =========================================
+   PLAYBACK CONTROLS
+========================================= */
+
+function pauseRadio() {
+
+    wantsPlayback = false;
+
+    stopAudio();
+
+    setStatus("PAUSED");
+    updateDisplay();
 }
 
 function togglePlay() {
 
-  if (audio.paused) {
-    playRadio();
-  } else {
-    pauseRadio();
-  }
+    if (wantsPlayback) {
 
+        pauseRadio();
+
+    } else {
+
+        retryCount = 0;
+        sourceIndex = 0;
+
+        playRadio();
+    }
 }
 
-function pauseRadio() {
+function selectStation(index) {
 
-  audio.pause();
+    currentStation = index;
+    sourceIndex = 0;
+    retryCount = 0;
 
-  setStatus("PAUSED");
+    saveStorage("yss_station", currentStation);
 
-  document.getElementById("playButton").textContent =
-    "▶ PLAY RADIO";
+    playRadio();
 }
 
 function nextStation() {
 
-  currentIndex = (currentIndex + 1) % stations.length;
-
-  updateDisplay();
-  playRadio();
-
+    selectStation(
+        (currentStation + 1) % stations.length
+    );
 }
 
 function previousStation() {
 
-  currentIndex =
-    (currentIndex - 1 + stations.length) % stations.length;
-
-  updateDisplay();
-  playRadio();
-
+    selectStation(
+        (currentStation - 1 + stations.length) %
+        stations.length
+    );
 }
 
 function setVolume(value) {
-  audio.volume = Number(value) / 100;
+
+    volume = Math.max(0, Math.min(100, Number(value)));
+
+    audio.volume = volume / 100;
+    volumeSlider.value = volume;
+
+    document.getElementById("volumeValue").textContent =
+        volume + "%";
+
+    saveStorage("yss_volume", volume);
 }
 
-// =====================================
-// AUDIO EVENTS
-// =====================================
-
-audio.addEventListener("playing", () => {
-  setStatus("● PLAYING LIVE");
-  document.getElementById("playButton").textContent =
-    "▶ PLAYING";
+volumeSlider.addEventListener("input", event => {
+    setVolume(event.target.value);
 });
 
-audio.addEventListener("waiting", () => {
-  setStatus("BUFFERING...");
+/* =========================================
+   NETWORK MONITOR
+========================================= */
+
+window.addEventListener("online", () => {
+
+    if (wantsPlayback) {
+
+        retryCount = 0;
+        playRadio();
+    }
 });
 
-audio.addEventListener("error", () => {
-  setStatus("STREAM ERROR - TRY ANOTHER STATION");
-  document.getElementById("playButton").textContent =
-    "▶ TRY AGAIN";
+window.addEventListener("offline", () => {
+
+    if (wantsPlayback) {
+
+        stopAudio();
+
+        setStatus("WAITING FOR NETWORK...");
+        updateDisplay();
+    }
 });
 
-// =====================================
-// INITIALIZATION
-// =====================================
+/* =========================================
+   MEDIA SESSION SUPPORT
+========================================= */
 
-try {
-  const savedStation = localStorage.getItem("RadioStation");
+if ("mediaSession" in navigator) {
 
-  if (savedStation !== null &&
-      Number(savedStation) >= 0 &&
-      Number(savedStation) < stations.length) {
+    const actions = {
+        play: () => {
+            retryCount = 0;
+            playRadio();
+        },
+        pause: pauseRadio,
+        nexttrack: nextStation,
+        previoustrack: previousStation
+    };
 
-    currentIndex = Number(savedStation);
+    Object.entries(actions).forEach(([action, handler]) => {
 
-  }
-} catch(e) {
-  currentIndex = 0;
+        try {
+            navigator.mediaSession.setActionHandler(
+                action,
+                handler
+            );
+        } catch {}
+    });
 }
+
+/* =========================================
+   INITIALIZE
+========================================= */
 
 renderStations();
+setVolume(volume);
+updateDisplay();
+setStatus("READY");
 
 </script>
+
 </body>
 </html>

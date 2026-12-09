@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -7,7 +6,7 @@
 <meta name="theme-color" content="#101012">
 <title>YSS RADIO</title>
 
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18"></script>
+<script src="https://jsdelivr.net"></script>
 
 <style>
 * {
@@ -311,7 +310,6 @@ footer {
 }
 
 /* 横屏车机布局 */
-
 @media (min-width: 900px) {
     .main-layout {
         display: grid;
@@ -342,7 +340,6 @@ footer {
 }
 
 /* 手机布局 */
-
 @media (max-width: 600px) {
     .app {
         padding: 16px;
@@ -385,7 +382,6 @@ footer {
 }
 
 /* 较矮的横屏 */
-
 @media (min-width: 900px) and (max-height: 650px) {
     .app {
         padding: 14px 24px;
@@ -466,7 +462,7 @@ footer {
                         id="playButton"
                         onclick="togglePlay()"
                         aria-label="Play">
-                    <svg viewBox="0 0 24 24">
+                    <svg id="playIcon" viewBox="0 0 24 24">
                         <path d="M8 4v16l13-8z"/>
                     </svg>
                 </button>
@@ -482,36 +478,21 @@ footer {
             </div>
 
             <div class="volume">
-
-                <svg viewBox="0 0 24 24">
-                    <path d="M3 9v6h4l5 4V5L7 9z"/>
+                <svg viewBox="0 0 24 24" style="width:20px;height:20px">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
                 </svg>
-
-                <input type="range"
-                       id="volumeSlider"
-                       min="0"
-                       max="100"
-                       value="70"
-                       aria-label="Volume">
-
-                <svg viewBox="0 0 24 24">
-                    <path d="M3 9v6h4l5 4V5L7 9zM15 8a6 6 0 010 8v-2a4 4 0 000-4zM17 3a10 10 0 010 18v-2a8 8 0 000-14z"/>
-                </svg>
-
-                <span class="volume-value" id="volumeValue">70%</span>
-
+                <input type="range" id="volumeSlider" min="0" max="100" value="70" oninput="setVolume(this.value)">
+                <div class="volume-value" id="volumeValue">70%</div>
             </div>
 
         </section>
 
         <section class="stations">
-
             <div class="section-title">🇲🇾 MALAYSIA</div>
-            <div class="station-grid malaysia" id="malaysiaStations"></div>
+            <div class="station-grid malaysia" id="malaysiaGrid"></div>
 
             <div class="section-title">🇸🇬 SINGAPORE</div>
-            <div class="station-grid" id="singaporeStations"></div>
-
+            <div class="station-grid" id="singaporeGrid"></div>
         </section>
 
     </div>
@@ -520,765 +501,33 @@ footer {
 
 </div>
 
-<audio id="radio" preload="none" playsinline></audio>
+<audio id="audioPlayer" preload="none" crossorigin="anonymous"></audio>
 
 <script>
-
-/* =========================================
-   RADIO STATIONS
-========================================= */
-
+// 电台列表配置（已集成 MY FM 播放源及新马常用中文台）
 const stations = [
+    // 马来西亚电台
     {
-        name: "988",
-        country: "Malaysia",
-        flag: "🇲🇾",
-        logos: [
-            "logos/988.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/988_FM_Logo.png"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC_SC",
-                type: "audio"
-            }
-        ]
+        id: '988',
+        name: '988 FM',
+        short: '988',
+        country: '🇲🇾 Malaysia',
+        region: 'malaysia',
+        // 988 官方/稳定转发流
+        url: 'https://zeno.fm'
     },
     {
-        name: "MY FM",
-        country: "Malaysia",
-        flag: "🇲🇾",
-        logos: [
-            "logos/myfm.png"
-        ],
-        sources: [
-            {
-                url: "https://stream.rcs.revma.com/hc3unrtbv4uvv.m3u8",
-                type: "hls"
-            }
-        ]
+        id: 'myfm',
+        name: 'MY FM',
+        short: 'MY FM',
+        country: '🇲🇾 Malaysia',
+        region: 'malaysia',
+        // MY FM (Malaysia) 稳定免鉴权转发流；如果你部署了 Cloudflare Worker，也可替换为你的 Worker .m3u8 地址
+        url: 'https://zeno.fm'
     },
+    // 新加坡电台 (Mediacorp & SPH Radio)
     {
-        name: "YES 933",
-        country: "Singapore",
-        flag: "🇸🇬",
-        logos: [
-            "logos/yes933.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Yes_933.svg"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC",
-                type: "audio"
-            }
-        ]
-    },
-    {
-        name: "LOVE 972",
-        country: "Singapore",
-        flag: "🇸🇬",
-        logos: [
-            "logos/love972.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Love_972.svg"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOVE972FMAAC",
-                type: "audio"
-            },
-            {
-                url: "https://22393.live.streamtheworld.com/LOVE972FM_PREM.aac",
-                type: "audio"
-            }
-        ]
-    },
-    {
-        name: "CAPITAL 958",
-        country: "Singapore",
-        flag: "🇸🇬",
-        logos: [
-            "logos/capital958.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Capital_95.8FM.svg"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CAPITAL958FMAAC",
-                type: "audio"
-            },
-            {
-                url: "https://22403.live.streamtheworld.com/CAPITAL958FM_PREM.aac",
-                type: "audio"
-            }
-        ]
-    },
-    {
-        name: "UFM 100.3",
-        country: "Singapore",
-        flag: "🇸🇬",
-        logos: [
-            "logos/ufm1003.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/UFM_LOGO.png"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003AAC",
-                type: "audio"
-            },
-            {
-                url: "https://22243.live.streamtheworld.com/UFM_1003AAC.aac",
-                type: "audio"
-            }
-        ]
-    },
-    {
-        name: "96.3 好 FM",
-        country: "Singapore",
-        flag: "🇸🇬",
-        logos: [
-            "logos/hao963.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Logo-963fm.png"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/HAO_963AAC",
-                type: "audio"
-            },
-            {
-                url: "https://22243.live.streamtheworld.com/HAO_963AAC.aac",
-                type: "audio"
-            }
-        ]
-    },
-    {
-        name: "88.3JIA",
-        country: "Singapore",
-        flag: "🇸🇬",
-        logos: [
-            "logos/jia883.png",
-            "https://commons.wikimedia.org/wiki/Special:FilePath/800x800_883JIA_logo-01.jpg"
-        ],
-        sources: [
-            {
-                url: "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIA.mp3",
-                type: "audio"
-            }
-        ]
-    }
-];
-
-/* =========================================
-   PLAYER SETTINGS
-========================================= */
-
-const audio = document.getElementById("radio");
-const playButton = document.getElementById("playButton");
-const volumeSlider = document.getElementById("volumeSlider");
-
-function readStorage(key, fallback) {
-    try {
-        return localStorage.getItem(key) ?? fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function saveStorage(key, value) {
-    try {
-        localStorage.setItem(key, value);
-    } catch {}
-}
-
-let currentStation = Number(readStorage("yss_station", 0));
-
-if (!Number.isInteger(currentStation) ||
-    currentStation < 0 ||
-    currentStation >= stations.length) {
-    currentStation = 0;
-}
-
-let volume = Number(readStorage("yss_volume", 70));
-
-if (!Number.isFinite(volume)) {
-    volume = 70;
-}
-
-volume = Math.max(0, Math.min(100, volume));
-
-let playing = false;
-let wantsPlayback = false;
-let hls = null;
-let retryTimer = null;
-let loadingTimer = null;
-let retryCount = 0;
-let sourceIndex = 0;
-let session = 0;
-
-const MAX_RETRIES = 3;
-const logoCache = new Map();
-const stationButtons = [];
-
-const PLAY_ICON = `
-<svg viewBox="0 0 24 24">
-    <path d="M8 4v16l13-8z"/>
-</svg>`;
-
-const PAUSE_ICON = `
-<svg viewBox="0 0 24 24">
-    <path d="M6 4h4v16H6zM14 4h4v16h-4z"/>
-</svg>`;
-
-const EQUALIZER = `
-<span class="equalizer">
-    <i></i><i></i><i></i>
-</span>`;
-
-/* =========================================
-   LOGO LOADER
-========================================= */
-
-function loadLogo(container, station) {
-
-    const token = Symbol();
-    container.logoToken = token;
-
-    container.textContent = station.name;
-
-    function displayImage(url) {
-
-        if (container.logoToken !== token) return;
-
-        const img = document.createElement("img");
-
-        img.alt = station.name;
-        img.draggable = false;
-
-        img.onload = () => {
-            if (container.logoToken !== token) return;
-            container.replaceChildren(img);
-        };
-
-        img.onerror = () => {
-            if (container.logoToken !== token) return;
-            container.textContent = station.name;
-        };
-
-        img.src = url;
-    }
-
-    if (logoCache.has(station.name)) {
-        const cached = logoCache.get(station.name);
-
-        if (cached) {
-            displayImage(cached);
-        }
-
-        return;
-    }
-
-    let index = 0;
-
-    function tryNextLogo() {
-
-        if (container.logoToken !== token) return;
-
-        if (index >= station.logos.length) {
-            logoCache.set(station.name, null);
-            container.textContent = station.name;
-            return;
-        }
-
-        const url = station.logos[index++];
-        const testImage = new Image();
-
-        testImage.onload = () => {
-            logoCache.set(station.name, url);
-            displayImage(url);
-        };
-
-        testImage.onerror = tryNextLogo;
-        testImage.src = url;
-    }
-
-    tryNextLogo();
-}
-
-/* =========================================
-   USER INTERFACE
-========================================= */
-
-function setStatus(text, live = false) {
-
-    const status = document.getElementById("status");
-
-    status.textContent = "● " + text;
-    status.classList.toggle("live", live);
-}
-
-function renderStations() {
-
-    const malaysia = document.getElementById("malaysiaStations");
-    const singapore = document.getElementById("singaporeStations");
-
-    malaysia.innerHTML = "";
-    singapore.innerHTML = "";
-
-    stations.forEach((station, index) => {
-
-        const button = document.createElement("button");
-
-        button.className = "station";
-        button.setAttribute("aria-label", station.name);
-
-        const logo = document.createElement("div");
-        logo.className = "logo-box";
-
-        const title = document.createElement("div");
-        title.className = "station-title";
-        title.textContent = station.name;
-
-        const indicator = document.createElement("div");
-        indicator.className = "station-indicator";
-
-        button.appendChild(logo);
-        button.appendChild(title);
-        button.appendChild(indicator);
-
-        button.onclick = () => selectStation(index);
-
-        loadLogo(logo, station);
-
-        stationButtons[index] = button;
-
-        if (station.country === "Malaysia") {
-            malaysia.appendChild(button);
-        } else {
-            singapore.appendChild(button);
-        }
-    });
-}
-
-let lastArtworkStation = -1;
-
-function updateDisplay() {
-
-    const station = stations[currentStation];
-
-    document.getElementById("stationName").textContent =
-        station.name;
-
-    document.getElementById("country").textContent =
-        station.flag + " " + station.country;
-
-    document.querySelector(".eyebrow").textContent =
-        playing ? "NOW PLAYING" : "SELECTED STATION";
-
-    if (lastArtworkStation !== currentStation) {
-
-        loadLogo(
-            document.getElementById("artwork"),
-            station
-        );
-
-        lastArtworkStation = currentStation;
-    }
-
-    playButton.innerHTML =
-        wantsPlayback ? PAUSE_ICON : PLAY_ICON;
-
-    playButton.setAttribute(
-        "aria-label",
-        wantsPlayback ? "Pause" : "Play"
-    );
-
-    stationButtons.forEach((button, index) => {
-
-        const active = index === currentStation;
-
-        button.classList.toggle("active", active);
-
-        button.setAttribute(
-            "aria-pressed",
-            active ? "true" : "false"
-        );
-
-        button.querySelector(".station-indicator").innerHTML =
-            active && playing ? EQUALIZER : "";
-    });
-
-    if ("mediaSession" in navigator) {
-
-        try {
-            navigator.mediaSession.metadata =
-                new MediaMetadata({
-                    title: station.name,
-                    artist: station.country,
-                    album: "YSS RADIO"
-                });
-
-            navigator.mediaSession.playbackState =
-                playing ? "playing" : "paused";
-        } catch {}
-    }
-}
-
-/* =========================================
-   AUDIO ENGINE
-========================================= */
-
-function clearTimers() {
-
-    clearTimeout(retryTimer);
-    clearTimeout(loadingTimer);
-
-    retryTimer = null;
-    loadingTimer = null;
-}
-
-function stopAudio() {
-
-    session++;
-    clearTimers();
-
-    audio.onerror = null;
-    audio.onplaying = null;
-    audio.onwaiting = null;
-    audio.onstalled = null;
-    audio.onended = null;
-
-    if (hls) {
-        hls.destroy();
-        hls = null;
-    }
-
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
-
-    playing = false;
-}
-
-function playRadio() {
-
-    stopAudio();
-
-    wantsPlayback = true;
-
-    if (navigator.onLine === false) {
-        setStatus("WAITING FOR NETWORK...");
-        updateDisplay();
-        return;
-    }
-
-    const currentSession = session;
-    const source = stations[currentStation].sources[sourceIndex];
-
-    setStatus("CONNECTING...");
-    updateDisplay();
-
-    audio.volume = volume / 100;
-
-    function isCurrent() {
-        return currentSession === session && wantsPlayback;
-    }
-
-    function fail() {
-        if (!isCurrent()) return;
-        handleFailure();
-    }
-
-    function startAudio() {
-
-        if (!isCurrent()) return;
-
-        audio.play().catch(error => {
-
-            if (!isCurrent()) return;
-
-            if (error.name === "NotAllowedError") {
-
-                pauseRadio();
-                setStatus("TAP TO PLAY");
-
-            } else if (error.name !== "AbortError") {
-
-                fail();
-            }
-        });
-    }
-
-    audio.onplaying = () => {
-
-        if (!isCurrent()) return;
-
-        clearTimers();
-
-        playing = true;
-        retryCount = 0;
-
-        setStatus("LIVE", true);
-        updateDisplay();
-    };
-
-    audio.onerror = fail;
-    audio.onended = fail;
-
-    function buffering() {
-
-        if (!isCurrent()) return;
-
-        playing = false;
-
-        setStatus("BUFFERING...");
-        updateDisplay();
-
-        if (!loadingTimer) {
-            loadingTimer = setTimeout(fail, 15000);
-        }
-    }
-
-    audio.onwaiting = buffering;
-    audio.onstalled = buffering;
-
-    loadingTimer = setTimeout(fail, 15000);
-
-    if (source.type === "hls") {
-
-        if (audio.canPlayType("application/vnd.apple.mpegurl")) {
-
-            audio.src = source.url;
-            startAudio();
-
-        } else if (window.Hls && Hls.isSupported()) {
-
-            hls = new Hls({
-                enableWorker: true,
-                maxBufferLength: 20,
-                liveSyncDurationCount: 3,
-                startLevel: -1
-            });
-
-            const instance = hls;
-
-            instance.on(Hls.Events.MEDIA_ATTACHED, () => {
-
-                if (isCurrent()) {
-                    instance.loadSource(source.url);
-                }
-            });
-
-            instance.on(
-                Hls.Events.MANIFEST_PARSED,
-                startAudio
-            );
-
-            instance.on(Hls.Events.ERROR, (event, data) => {
-
-                if (data.fatal) {
-                    fail();
-                }
-            });
-
-            instance.attachMedia(audio);
-
-        } else {
-
-            fail();
-        }
-
-    } else {
-
-        audio.src = source.url;
-        startAudio();
-    }
-}
-
-/* =========================================
-   AUTOMATIC RECONNECTION
-========================================= */
-
-function handleFailure() {
-
-    if (!wantsPlayback) return;
-
-    stopAudio();
-
-    if (navigator.onLine === false) {
-
-        setStatus("WAITING FOR NETWORK...");
-        updateDisplay();
-        return;
-    }
-
-    const sources = stations[currentStation].sources;
-
-    if (sourceIndex + 1 < sources.length) {
-
-        sourceIndex++;
-
-        setStatus("SWITCHING SOURCE...");
-        updateDisplay();
-
-        retryTimer = setTimeout(playRadio, 500);
-
-        return;
-    }
-
-    sourceIndex = 0;
-
-    if (retryCount < MAX_RETRIES) {
-
-        retryCount++;
-
-        setStatus("RECONNECTING...");
-        updateDisplay();
-
-        retryTimer = setTimeout(
-            playRadio,
-            2000 * retryCount
-        );
-
-    } else {
-
-        wantsPlayback = false;
-
-        setStatus("UNAVAILABLE · TAP TO RETRY");
-        updateDisplay();
-    }
-}
-
-/* =========================================
-   PLAYBACK CONTROLS
-========================================= */
-
-function pauseRadio() {
-
-    wantsPlayback = false;
-
-    stopAudio();
-
-    setStatus("PAUSED");
-    updateDisplay();
-}
-
-function togglePlay() {
-
-    if (wantsPlayback) {
-
-        pauseRadio();
-
-    } else {
-
-        retryCount = 0;
-        sourceIndex = 0;
-
-        playRadio();
-    }
-}
-
-function selectStation(index) {
-
-    currentStation = index;
-    sourceIndex = 0;
-    retryCount = 0;
-
-    saveStorage("yss_station", currentStation);
-
-    playRadio();
-}
-
-function nextStation() {
-
-    selectStation(
-        (currentStation + 1) % stations.length
-    );
-}
-
-function previousStation() {
-
-    selectStation(
-        (currentStation - 1 + stations.length) %
-        stations.length
-    );
-}
-
-function setVolume(value) {
-
-    volume = Math.max(0, Math.min(100, Number(value)));
-
-    audio.volume = volume / 100;
-    volumeSlider.value = volume;
-
-    document.getElementById("volumeValue").textContent =
-        volume + "%";
-
-    saveStorage("yss_volume", volume);
-}
-
-volumeSlider.addEventListener("input", event => {
-    setVolume(event.target.value);
-});
-
-/* =========================================
-   NETWORK MONITOR
-========================================= */
-
-window.addEventListener("online", () => {
-
-    if (wantsPlayback) {
-
-        retryCount = 0;
-        playRadio();
-    }
-});
-
-window.addEventListener("offline", () => {
-
-    if (wantsPlayback) {
-
-        stopAudio();
-
-        setStatus("WAITING FOR NETWORK...");
-        updateDisplay();
-    }
-});
-
-/* =========================================
-   MEDIA SESSION SUPPORT
-========================================= */
-
-if ("mediaSession" in navigator) {
-
-    const actions = {
-        play: () => {
-            retryCount = 0;
-            playRadio();
-        },
-        pause: pauseRadio,
-        nexttrack: nextStation,
-        previoustrack: previousStation
-    };
-
-    Object.entries(actions).forEach(([action, handler]) => {
-
-        try {
-            navigator.mediaSession.setActionHandler(
-                action,
-                handler
-            );
-        } catch {}
-    });
-}
-
-/* =========================================
-   INITIALIZE
-========================================= */
-
-renderStations();
-setVolume(volume);
-updateDisplay();
-setStatus("READY");
-
-</script>
-
-</body>
-</html>
+        id: 'yes933',
+        name: 'YES 933',
+        short: 'YES 933',
+        country: '🇸🇬 Singapore',

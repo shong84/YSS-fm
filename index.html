@@ -1,0 +1,448 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>Tesla Radio</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101114;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 850px;
+  margin: auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 25px;
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: #999;
+  letter-spacing: 2px;
+  margin-top: 5px;
+}
+
+.status {
+  color: #55d68b;
+  font-size: 13px;
+}
+
+.now-playing {
+  background: #202126;
+  border-radius: 22px;
+  padding: 35px 20px;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.station-logo {
+  font-size: 65px;
+  font-weight: 900;
+  margin: 10px 0;
+}
+
+.station-description {
+  color: #aaa;
+  margin-bottom: 25px;
+}
+
+.play-btn {
+  width: 100%;
+  max-width: 420px;
+  background: #e82127;
+  border: none;
+  border-radius: 14px;
+  color: white;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 22px;
+  cursor: pointer;
+}
+
+.play-btn:active { opacity: .75; }
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 18px;
+}
+
+.control-btn {
+  background: #34353b;
+  border: none;
+  color: white;
+  border-radius: 12px;
+  padding: 15px 25px;
+  font-size: 19px;
+  cursor: pointer;
+}
+
+#statusText {
+  margin-top: 20px;
+  color: #aaa;
+  font-size: 14px;
+}
+
+.section-title {
+  font-size: 17px;
+  font-weight: bold;
+  margin: 25px 0 12px;
+}
+
+.radio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.radio-card {
+  background: #202126;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 20px 15px;
+  cursor: pointer;
+  text-align: left;
+  color: white;
+  min-height: 95px;
+}
+
+.radio-card.active {
+  border-color: #e82127;
+  background: #292126;
+}
+
+.radio-name {
+  font-size: 19px;
+  font-weight: bold;
+}
+
+.radio-frequency {
+  font-size: 12px;
+  color: #999;
+  margin-top: 7px;
+}
+
+.footer {
+  text-align: center;
+  color: #666;
+  font-size: 11px;
+  margin: 30px 0 15px;
+}
+
+@media (min-width: 700px) {
+  .radio-grid { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="header">
+    <div>
+      <div class="brand">🔴 TESLA RADIO</div>
+      <div class="subtitle">INTERNET RADIO PLAYER</div>
+    </div>
+    <div class="status">● READY</div>
+  </div>
+
+  <div class="now-playing">
+    <div style="color:#aaa;font-size:12px;letter-spacing:3px">
+      NOW PLAYING
+    </div>
+
+    <div class="station-logo" id="currentLogo">988</div>
+
+    <div class="station-description" id="currentDescription">
+      Malaysia Chinese Radio
+    </div>
+
+    <button class="play-btn" id="playButton"
+      onclick="togglePlay()">
+      ▶ PLAY RADIO
+    </button>
+
+    <div class="controls">
+      <button class="control-btn" onclick="previousStation()">⏮</button>
+      <button class="control-btn" onclick="pauseRadio()">Ⅱ</button>
+      <button class="control-btn" onclick="nextStation()">⏭</button>
+    </div>
+
+    <div id="statusText">READY TO PLAY</div>
+  </div>
+
+  <div class="section-title">🇲🇾 MALAYSIA</div>
+  <div class="radio-grid" id="malaysia"></div>
+
+  <div class="section-title">🇸🇬 SINGAPORE</div>
+  <div class="radio-grid" id="singapore"></div>
+
+  <div class="footer">
+    TESLA RADIO · OPTIMIZED FOR TESLA BROWSER
+  </div>
+
+  <audio id="audio" preload="none"></audio>
+
+</div>
+
+<script>
+
+// =====================================
+// RADIO STATIONS
+// =====================================
+
+const stations = [
+  {
+    name: "988",
+    frequency: "Malaysia",
+    country: "malaysia",
+    description: "Malaysia Chinese Radio",
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC_SC"
+  },
+  {
+    name: "YES 933",
+    frequency: "93.3 FM",
+    country: "singapore",
+    description: "Singapore Chinese Hits",
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC"
+  },
+  {
+    name: "LOVE 972",
+    frequency: "97.2 FM",
+    country: "singapore",
+    description: "Singapore Chinese Radio",
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOVE972AAC_SC"
+  },
+  {
+    name: "CAPITAL 958",
+    frequency: "95.8 FM",
+    country: "singapore",
+    description: "Singapore Chinese News",
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CAPITAL958AAC_SC"
+  },
+  {
+    name: "UFM 100.3",
+    frequency: "100.3 FM",
+    country: "singapore",
+    description: "Singapore Chinese Music",
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/UFM1003AAC_SC"
+  },
+  {
+    name: "96.3 好 FM",
+    frequency: "96.3 FM",
+    country: "singapore",
+    description: "Singapore Classic Chinese",
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS963AAC_SC"
+  },
+  {
+    name: "88.3JIA",
+    frequency: "ONLINE",
+    country: "singapore",
+    description: "Singapore Chinese Radio",
+    url: ""
+  }
+];
+
+// =====================================
+// PLAYER
+// =====================================
+
+const audio = document.getElementById("audio");
+
+let currentIndex = 0;
+
+function renderStations() {
+
+  const malaysia = document.getElementById("malaysia");
+  const singapore = document.getElementById("singapore");
+
+  malaysia.innerHTML = "";
+  singapore.innerHTML = "";
+
+  stations.forEach((station, index) => {
+
+    const card = document.createElement("button");
+
+    card.className = "radio-card";
+    card.id = "station-" + index;
+
+    card.innerHTML = `
+      <div class="radio-name">${station.name}</div>
+      <div class="radio-frequency">${station.frequency}</div>
+    `;
+
+    card.onclick = () => selectStation(index);
+
+    if (station.country === "malaysia") {
+      malaysia.appendChild(card);
+    } else {
+      singapore.appendChild(card);
+    }
+
+  });
+
+  updateDisplay();
+}
+
+function updateDisplay() {
+
+  const station = stations[currentIndex];
+
+  document.getElementById("currentLogo").textContent =
+    station.name;
+
+  document.getElementById("currentDescription").textContent =
+    station.description;
+
+  document.querySelectorAll(".radio-card").forEach(card => {
+    card.classList.remove("active");
+  });
+
+  const selected = document.getElementById(
+    "station-" + currentIndex
+  );
+
+  if (selected) selected.classList.add("active");
+
+  localStorage.setItem("teslaRadioStation", currentIndex);
+}
+
+function selectStation(index) {
+
+  currentIndex = index;
+
+  updateDisplay();
+
+  playRadio();
+}
+
+async function playRadio() {
+
+  const station = stations[currentIndex];
+
+  if (!station.url) {
+    document.getElementById("statusText").textContent =
+      "STREAM ADDRESS NOT CONFIGURED";
+    return;
+  }
+
+  audio.pause();
+  audio.src = station.url;
+  audio.load();
+
+  document.getElementById("statusText").textContent =
+    "CONNECTING...";
+
+  try {
+
+    await audio.play();
+
+    document.getElementById("statusText").textContent =
+      "● PLAYING LIVE";
+
+    document.getElementById("playButton").textContent =
+      "▶ PLAYING";
+
+  } catch(error) {
+
+    document.getElementById("statusText").textContent =
+      "UNABLE TO PLAY - TRY AGAIN";
+
+  }
+}
+
+function togglePlay() {
+
+  if (audio.paused) {
+    playRadio();
+  } else {
+    pauseRadio();
+  }
+
+}
+
+function pauseRadio() {
+
+  audio.pause();
+
+  document.getElementById("statusText").textContent =
+    "PAUSED";
+
+  document.getElementById("playButton").textContent =
+    "▶ PLAY RADIO";
+}
+
+function nextStation() {
+
+  currentIndex = (currentIndex + 1) % stations.length;
+
+  updateDisplay();
+  playRadio();
+
+}
+
+function previousStation() {
+
+  currentIndex =
+    (currentIndex - 1 + stations.length) % stations.length;
+
+  updateDisplay();
+  playRadio();
+
+}
+
+audio.addEventListener("playing", () => {
+  document.getElementById("statusText").textContent =
+    "● PLAYING LIVE";
+});
+
+audio.addEventListener("waiting", () => {
+  document.getElementById("statusText").textContent =
+    "BUFFERING...";
+});
+
+audio.addEventListener("error", () => {
+  document.getElementById("statusText").textContent =
+    "STREAM ERROR - CHECK CONNECTION";
+});
+
+// =====================================
+// INITIALIZATION
+// =====================================
+
+const savedStation =
+  localStorage.getItem("teslaRadioStation");
+
+if (savedStation !== null &&
+    Number(savedStation) >= 0 &&
+    Number(savedStation) < stations.length) {
+  currentIndex = Number(savedStation);
+}
+
+renderStations();
+
+</script>
+</body>
+</html>

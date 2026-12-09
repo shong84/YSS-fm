@@ -14,7 +14,7 @@ body {
   margin: 0;
   padding: 20px;
   background: #101114;
-  color: #fff;
+  color: white;
   font-family: Arial, sans-serif;
 }
 
@@ -57,9 +57,10 @@ body {
 }
 
 .station-logo {
-  font-size: 65px;
+  font-size: 55px;
   font-weight: 900;
-  margin: 10px 0;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
 }
 
 .station-description {
@@ -103,6 +104,17 @@ body {
   margin-top: 20px;
   color: #aaa;
   font-size: 14px;
+}
+
+.volume {
+  margin: 25px auto 0;
+  max-width: 420px;
+  color: #aaa;
+}
+
+.volume input {
+  width: 100%;
+  accent-color: #e82127;
 }
 
 .section-title {
@@ -169,6 +181,7 @@ body {
   </div>
 
   <div class="now-playing">
+
     <div style="color:#aaa;font-size:12px;letter-spacing:3px">
       NOW PLAYING
     </div>
@@ -191,6 +204,13 @@ body {
     </div>
 
     <div id="statusText">READY TO PLAY</div>
+
+    <div class="volume">
+      <div>🔊 VOLUME</div>
+      <input type="range" min="0" max="100" value="80"
+        onchange="setVolume(this.value)">
+    </div>
+
   </div>
 
   <div class="section-title">🇲🇾 MALAYSIA</div>
@@ -207,6 +227,9 @@ body {
 
 </div>
 
+<!-- HLS SUPPORT FOR MY FM -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18"></script>
+
 <script>
 
 // =====================================
@@ -214,55 +237,81 @@ body {
 // =====================================
 
 const stations = [
+
+  // MALAYSIA
   {
     name: "988",
     frequency: "Malaysia",
     country: "malaysia",
     description: "Malaysia Chinese Radio",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC_SC"
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC_SC",
+    type: "aac"
   },
+
+  {
+    name: "MY FM",
+    frequency: "Malaysia",
+    country: "malaysia",
+    description: "Astro Chinese Hits",
+    url: "https://stream.rcs.revma.com/hc3unrtbv4uvv.m3u8",
+    type: "hls"
+  },
+
+  // SINGAPORE
   {
     name: "YES 933",
     frequency: "93.3 FM",
     country: "singapore",
     description: "Singapore Chinese Hits",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC"
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC",
+    type: "aac"
   },
+
   {
     name: "LOVE 972",
     frequency: "97.2 FM",
     country: "singapore",
     description: "Singapore Chinese Radio",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOVE972AAC_SC"
+    url: "https://22393.live.streamtheworld.com/LOVE972FM_PREM.aac",
+    type: "aac"
   },
+
   {
     name: "CAPITAL 958",
     frequency: "95.8 FM",
     country: "singapore",
     description: "Singapore Chinese News",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CAPITAL958AAC_SC"
+    url: "https://22403.live.streamtheworld.com/CAPITAL958FM_PREM.aac",
+    type: "aac"
   },
+
   {
     name: "UFM 100.3",
     frequency: "100.3 FM",
     country: "singapore",
     description: "Singapore Chinese Music",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/UFM1003AAC_SC"
+    url: "https://22243.live.streamtheworld.com/UFM_1003AAC.aac",
+    type: "aac"
   },
+
   {
     name: "96.3 好 FM",
     frequency: "96.3 FM",
     country: "singapore",
     description: "Singapore Classic Chinese",
-    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS963AAC_SC"
+    url: "https://22243.live.streamtheworld.com/HAO_963AAC.aac",
+    type: "aac"
   },
+
   {
     name: "88.3JIA",
     frequency: "ONLINE",
     country: "singapore",
     description: "Singapore Chinese Radio",
-    url: ""
+    url: "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIA.mp3",
+    type: "mp3"
   }
+
 ];
 
 // =====================================
@@ -272,6 +321,20 @@ const stations = [
 const audio = document.getElementById("audio");
 
 let currentIndex = 0;
+let radioHls = null;
+
+audio.volume = 0.8;
+
+function setStatus(message) {
+  document.getElementById("statusText").textContent = message;
+}
+
+function destroyHls() {
+  if (radioHls) {
+    radioHls.destroy();
+    radioHls = null;
+  }
+}
 
 function renderStations() {
 
@@ -288,11 +351,15 @@ function renderStations() {
     card.className = "radio-card";
     card.id = "station-" + index;
 
-    card.innerHTML = `
-      <div class="radio-name">${station.name}</div>
-      <div class="radio-frequency">${station.frequency}</div>
-    `;
+    const name = document.createElement("div");
+    name.className = "radio-name";
+    name.textContent = station.name;
 
+    const frequency = document.createElement("div");
+    frequency.className = "radio-frequency";
+    frequency.textContent = station.frequency;
+
+    card.append(name, frequency);
     card.onclick = () => selectStation(index);
 
     if (station.country === "malaysia") {
@@ -338,37 +405,84 @@ function selectStation(index) {
   playRadio();
 }
 
+// =====================================
+// PLAY RADIO - AAC / MP3 / HLS
+// =====================================
+
 async function playRadio() {
 
   const station = stations[currentIndex];
 
-  if (!station.url) {
-    document.getElementById("statusText").textContent =
-      "STREAM ADDRESS NOT CONFIGURED";
-    return;
-  }
-
   audio.pause();
-  audio.src = station.url;
+  destroyHls();
+
+  audio.removeAttribute("src");
   audio.load();
 
-  document.getElementById("statusText").textContent =
+  document.getElementById("playButton").textContent =
     "CONNECTING...";
+
+  setStatus("CONNECTING TO " + station.name + "...");
+
+  if (station.type === "hls") {
+
+    if (audio.canPlayType("application/vnd.apple.mpegurl")) {
+
+      audio.src = station.url;
+      startAudio();
+
+    } else if (window.Hls && Hls.isSupported()) {
+
+      radioHls = new Hls({
+        enableWorker: false
+      });
+
+      radioHls.loadSource(station.url);
+      radioHls.attachMedia(audio);
+
+      radioHls.on(Hls.Events.MANIFEST_PARSED, () => {
+        startAudio();
+      });
+
+      radioHls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          setStatus("HLS ERROR - CHECK STREAM");
+          document.getElementById("playButton").textContent =
+            "▶ TRY AGAIN";
+        }
+      });
+
+    } else {
+
+      setStatus("HLS NOT SUPPORTED BY THIS BROWSER");
+      return;
+
+    }
+
+  } else {
+
+    audio.src = station.url;
+    startAudio();
+
+  }
+}
+
+async function startAudio() {
 
   try {
 
     await audio.play();
 
-    document.getElementById("statusText").textContent =
-      "● PLAYING LIVE";
-
+    setStatus("● PLAYING LIVE");
     document.getElementById("playButton").textContent =
       "▶ PLAYING";
 
   } catch(error) {
 
-    document.getElementById("statusText").textContent =
-      "UNABLE TO PLAY - TRY AGAIN";
+    setStatus("PLAY FAILED - PRESS PLAY AGAIN");
+
+    document.getElementById("playButton").textContent =
+      "▶ PLAY RADIO";
 
   }
 }
@@ -387,8 +501,7 @@ function pauseRadio() {
 
   audio.pause();
 
-  document.getElementById("statusText").textContent =
-    "PAUSED";
+  setStatus("PAUSED");
 
   document.getElementById("playButton").textContent =
     "▶ PLAY RADIO";
@@ -413,32 +526,46 @@ function previousStation() {
 
 }
 
+function setVolume(value) {
+  audio.volume = Number(value) / 100;
+}
+
+// =====================================
+// AUDIO EVENTS
+// =====================================
+
 audio.addEventListener("playing", () => {
-  document.getElementById("statusText").textContent =
-    "● PLAYING LIVE";
+  setStatus("● PLAYING LIVE");
+  document.getElementById("playButton").textContent =
+    "▶ PLAYING";
 });
 
 audio.addEventListener("waiting", () => {
-  document.getElementById("statusText").textContent =
-    "BUFFERING...";
+  setStatus("BUFFERING...");
 });
 
 audio.addEventListener("error", () => {
-  document.getElementById("statusText").textContent =
-    "STREAM ERROR - CHECK CONNECTION";
+  setStatus("STREAM ERROR - TRY ANOTHER STATION");
+  document.getElementById("playButton").textContent =
+    "▶ TRY AGAIN";
 });
 
 // =====================================
 // INITIALIZATION
 // =====================================
 
-const savedStation =
-  localStorage.getItem("teslaRadioStation");
+try {
+  const savedStation = localStorage.getItem("teslaRadioStation");
 
-if (savedStation !== null &&
-    Number(savedStation) >= 0 &&
-    Number(savedStation) < stations.length) {
-  currentIndex = Number(savedStation);
+  if (savedStation !== null &&
+      Number(savedStation) >= 0 &&
+      Number(savedStation) < stations.length) {
+
+    currentIndex = Number(savedStation);
+
+  }
+} catch(e) {
+  currentIndex = 0;
 }
 
 renderStations();
